@@ -1,0 +1,45 @@
+/* Modal Dialogs for History and Guide */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center; z-index: 100;
+  padding: 16px;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: var(--bg-card); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg); width: 100%; max-width: 580px;
+  box-shadow: var(--shadow-card); overflow: hidden; max-height: 85vh;
+  display: flex; flex-direction: column;
+}
+.modal-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+}
+.modal-title { font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
+.modal-close-btn {
+  background: transparent; border: none; color: var(--text-muted);
+  cursor: pointer; padding: 4px; display: flex; align-items: center;
+}
+.modal-close-btn:hover { color: var(--text-main); }
+.modal-body { padding: 20px; overflow-y: auto; font-size: 0.88rem; line-height: 1.6; color: var(--text-sub); }
+
+/* History List inside Modal */
+.history-empty { text-align: center; color: var(--text-muted); padding: 30px 0; }
+.history-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md);
+  margin-bottom: 10px; background: var(--bg-input);
+}
+.history-item-left { display: flex; flex-direction: column; gap: 2px; }
+.history-item-time { font-size: 0.75rem; color: var(--text-muted); }
+.history-item-mode { font-size: 0.82rem; font-weight: 600; color: var(--text-main); }
+.history-badge {
+  font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 4px;
+}
+.badge-normal { background: var(--success-bg); color: var(--success); }
+.badge-risk { background: var(--danger-bg); color: var(--danger); }
+
+/* Guide Step List */
+.guide-step { margin-bottom: 16px; padding-left: 12px; border-left: 2px solid var(--primary); }
+.guide-step strong { color: var(--text-main); display: block; margin-bottom: 2px; }

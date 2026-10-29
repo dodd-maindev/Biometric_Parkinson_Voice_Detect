@@ -1,0 +1,57 @@
+/* Theme Token System: Dual Backgrounds with Sapphire Blue Dominance */
+:root {
+  --bg-image: url('../assets/bg_dark.png');
+  --bg-app: #030b1c;
+  --bg-nav: transparent;
+  --bg-card: rgba(8, 22, 48, 0.82);
+  --bg-input: rgba(4, 12, 28, 0.75);
+  --bg-alt: rgba(14, 34, 70, 0.65);
+  --border: rgba(56, 189, 248, 0.18);
+  --border-strong: rgba(56, 189, 248, 0.35);
+  --text-main: #f0f6fc;
+  --text-muted: #93c5fd;
+  --text-sub: #bfdbfe;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-subtle: rgba(37, 99, 235, 0.22);
+  --success: #10b981;
+  --success-bg: rgba(16, 185, 129, 0.15);
+  --success-border: rgba(16, 185, 129, 0.3);
+  --danger: #ef4444;
+  --danger-bg: rgba(239, 68, 68, 0.15);
+  --danger-border: rgba(239, 68, 68, 0.3);
+  --canvas-bg: rgba(4, 14, 34, 0.9);
+  --canvas-grid: rgba(56, 189, 248, 0.14);
+  --canvas-line: #38bdf8;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --shadow-card: 0 16px 36px -8px rgba(0, 8, 24, 0.55);
+}
+
+[data-theme="light"] {
+  --bg-image: url('../assets/bg_light.png');
+  --bg-app: #f0f7ff;
+  --bg-nav: transparent;
+  --bg-card: rgba(255, 255, 255, 0.85);
+  --bg-input: rgba(240, 247, 255, 0.85);
+  --bg-alt: rgba(230, 242, 255, 0.75);
+  --border: rgba(186, 215, 245, 0.8);
+  --border-strong: rgba(147, 197, 253, 0.85);
+  --text-main: #0f2744;
+  --text-muted: #475569;
+  --text-sub: #1e3a5f;
+  --primary: #0284c7;
+  --primary-hover: #0369a1;
+  --primary-subtle: rgba(2, 132, 199, 0.12);
+  --success: #059669;
+  --success-bg: #ecfdf5;
+  --success-border: #a7f3d0;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+  --canvas-bg: rgba(255, 255, 255, 0.92);
+  --canvas-grid: rgba(186, 215, 245, 0.65);
+  --canvas-line: #0284c7;
+  --shadow-card: 0 10px 30px -5px rgba(2, 54, 114, 0.12);
+}

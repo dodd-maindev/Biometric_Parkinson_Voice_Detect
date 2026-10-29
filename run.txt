@@ -1,0 +1,37 @@
+================================================================================
+           HƯỚNG DẪN KHỞI CHẠY HỆ THỐNG PARKINSON SCREENING (EDGE AI)
+================================================================================
+
+1. TRÊN RASPBERRY PI 3 (SSH Terminal: do@10.119.143.148)
+--------------------------------------------------------------------------------
+- Bước 1: Mở SSH từ PC:
+    ssh do@10.119.143.148
+
+- Bước 2: Khởi động Server AI (Gunicorn tối ưu cho Pi 3: 2 workers, 2 threads):
+    gunicorn -w 2 --threads 2 --preload --access-logfile - -b 0.0.0.0:5000 --timeout 60 server_pi:app
+
+- Kiểm tra tài nguyên Pi (nếu cần):
+    free -h
+
+--------------------------------------------------------------------------------
+2. TRÊN MÁY TÍNH (PC - PowerShell tại C:\Workspace_2\Parkinson)
+--------------------------------------------------------------------------------
+- Bước 1: Khởi động PC Gateway (chạy DSP đa luồng + Web Server):
+    python pc_gateway.py
+
+  (Server sẽ lắng nghe tại: http://localhost:8000)
+
+- Bước 2: Mở giao diện Dashboard trên Trình duyệt:
+    Truy cập: http://localhost:8000
+    Hoặc mở trực tiếp file: web_dashboard.html
+
+--------------------------------------------------------------------------------
+3. LỆNH ĐỒNG BỘ CODE SANG PI (Khi có sửa đổi file server_pi.py)
+--------------------------------------------------------------------------------
+- Chạy trên PowerShell máy tính (thư mục C:\Workspace_2\Parkinson):
+    scp server/server_pi.py do@10.119.143.148:/home/do/server_pi.py
+
+- Sau khi SCP xong, trên terminal Pi:
+    Nhấn Ctrl + C và chạy lại lệnh Gunicorn ở mục 1.
+
+================================================================================
