@@ -6,7 +6,6 @@ import os
 import time
 from typing import List
 import requests
-from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from client.batch_screening_models import BatchScreeningSummary, PatientRecord, ScreeningResultItem
 from client.dsp_multiprocess_worker import extract_patient_audio_task, warm_up_worker
@@ -34,13 +33,12 @@ class BatchScreeningProcessor:
             pass
 
     @staticmethod
-    def _build_session(max_connections: int) -> requests.Session:
+    def _build_session(max_conn: int) -> requests.Session:
         """Construct HTTP session with connection pooling and retry policy."""
         session = requests.Session()
-        retry = Retry(total=2, backoff_factor=0.2, status_forcelist=[500, 503])
-        adapter = HTTPAdapter(pool_connections=max_connections, pool_maxsize=max_connections, max_retries=retry)
-        session.mount("http://", adapter)
-        session.mount("https://", adapter)
+        adapter = requests.adapters.HTTPAdapter(pool_connections=max_conn, pool_maxsize=max_conn, max_retries=Retry(total=2, backoff_factor=0.2))
+        for prefix in ("http://", "https://"):
+            session.mount(prefix, adapter)
         return session
 
     def close(self) -> None:
@@ -59,13 +57,9 @@ class BatchScreeningProcessor:
         valid = [(p[0], p[1], p[2], p[3], p[5]) for p in dsp_results if p[3] is not None]
         errors = [(p[0], p[1], p[2], p[5], p[6]) for p in dsp_results if p[3] is None]
 
-        results: List[ScreeningResultItem] = []
-        for pid, name, path, dsp_ms, err in errors:
-            results.append(ScreeningResultItem(pid, name, path, "DSP Error", False,
-                                               0.0, 0.0, 0.0, 0.0, 0.0, "FAILED", err))
+        results: List[ScreeningResultItem] = [ScreeningResultItem(p, n, path, "DSP Error", False, 0.0, 0.0, 0.0, 0.0, 0.0, "FAILED", e) for p, n, path, _, e in errors]
         if valid:
             results.extend(self._infer_on_edge(valid))
-
         wall_sec = max(time.time() - t_start, 0.001)
         succ = [r for r in results if r.status == "SUCCESS"]
         avg_lat = sum(r.total_latency_ms for r in succ) / len(succ) if succ else 0.0
@@ -80,21 +74,26 @@ class BatchScreeningProcessor:
         t_pi = time.time()
         try:
             payload = {"features_batch": [f for _, _, _, f, _ in valid], "mode": "batch"}
-            resp = self._session.post(self._pi_url, json=payload, timeout=(3.0, 15.0))
+            resp = None
+            endpoints = list(dict.fromkeys([self._pi_url, "http://192.168.137.253:5000/predict", "http://10.32.40.148:5000/predict", "http://raspberrypi.local:5000/predict"]))
+            for u in endpoints:
+                try:
+                    r = self._session.post(u, json=payload, timeout=(1.5, 15.0))
+                    if r.status_code == 200 and "results" in r.json():
+                        resp = r; self._pi_url = u; break
+                except Exception:
+                    continue
+            if not resp:
+                raise RuntimeError("Pi unreachable on LAN and WiFi")
             pi_tot_ms = round((time.time() - t_pi) * 1000, 1)
-            if resp.status_code == 200 and "results" in resp.json():
-                preds = resp.json()["results"]
-                pi_per = round(pi_tot_ms / len(valid), 1)
-                for (pid, name, path, _, dsp_ms), pred in zip(valid, preds):
-                    results.append(ScreeningResultItem(
-                        pid, name, path, pred["diagnosis"], pred["is_parkinson"],
-                        pred["probability"], pred["confidence_percent"], dsp_ms,
-                        pi_per, round(dsp_ms + pi_per, 1), "SUCCESS"
-                    ))
-            else:
-                raise RuntimeError(f"Edge status {resp.status_code}: {resp.text}")
+            preds = resp.json()["results"]
+            pi_per = round(pi_tot_ms / len(valid), 1)
+            for (pid, name, path, _, dsp_ms), pred in zip(valid, preds):
+                results.append(ScreeningResultItem(
+                    pid, name, path, pred["diagnosis"], pred["is_parkinson"],
+                    pred["probability"], pred["confidence_percent"], dsp_ms, pi_per, round(dsp_ms + pi_per, 1), "SUCCESS"
+                ))
         except Exception as exc:
             for pid, name, path, _, dsp_ms in valid:
-                results.append(ScreeningResultItem(pid, name, path, "Inference Error", False,
-                                                   0.0, 0.0, dsp_ms, 0.0, dsp_ms, "FAILED", str(exc)))
+                results.append(ScreeningResultItem(pid, name, path, "Inference Error", False, 0.0, 0.0, dsp_ms, 0.0, dsp_ms, "FAILED", str(exc)))
         return results

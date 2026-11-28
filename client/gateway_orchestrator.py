@@ -57,16 +57,11 @@ class ScreeningGatewayService:
         endpoint_url = target_pi_url or self._default_pi_url
         start_edge = time.time()
         try:
-            edge_response = requests.post(endpoint_url, json=payload, timeout=15)
+            edge_response = self._send_to_edge(payload, endpoint_url)
             pi_roundtrip_ms = round((time.time() - start_edge) * 1000, 1)
-            if edge_response.status_code != 200:
-                return {"error": f"Raspberry Pi error: {edge_response.text}"}, edge_response.status_code
             result_data = edge_response.json()
-        except requests.exceptions.RequestException as exc:
-            return {
-                "error": f"Cannot connect to Raspberry Pi at {endpoint_url}: {str(exc)}",
-                "hint": "Ensure the Raspberry Pi is reachable.",
-            }, 502
+        except Exception as exc:
+            return {"error": f"Cannot connect to Raspberry Pi: {str(exc)}"}, 502
 
         total_latency_ms = round((time.time() - start_pipeline) * 1000, 1)
         result_data["pc_dsp_latency_ms"] = pc_dsp_ms
@@ -79,3 +74,21 @@ class ScreeningGatewayService:
             ).decode("ascii")
 
         return result_data, 200
+
+    def _send_to_edge(self, payload: Dict[str, Any], url: str) -> requests.Response:
+        """Transmit features to edge Pi with automatic WiFi / LAN failover."""
+        candidates = list(dict.fromkeys([
+            url,
+            "http://192.168.137.253:5000/predict",
+            "http://10.32.40.148:5000/predict",
+            "http://raspberrypi.local:5000/predict",
+        ]))
+        last_error = None
+        for candidate in candidates:
+            try:
+                resp = requests.post(candidate, json=payload, timeout=(1.5, 10.0))
+                if resp.status_code == 200:
+                    return resp
+            except Exception as exc:
+                last_error = exc
+        raise last_error or RuntimeError("Raspberry Pi unreachable on both LAN and WiFi")
